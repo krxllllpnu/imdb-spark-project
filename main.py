@@ -4,6 +4,7 @@ import sys
 from pyspark.sql import SparkSession
 
 from extraction import read_imdb
+from transformation import describe_tables, business_questions
 
 
 def main() -> None:
@@ -17,10 +18,10 @@ def main() -> None:
     spark.sparkContext.setLogLevel("WARN")
     try:
         tables = read_imdb(spark, directory)
-        for name, frame in tables.items():
-            print(name)
-            frame.printSchema()
-            frame.show(3, truncate=40)
+        describe_tables(tables)
+        for question, answer in business_questions(tables):
+            print(question)
+            answer.show(100, truncate=False)
     finally:
         spark.stop()
 
