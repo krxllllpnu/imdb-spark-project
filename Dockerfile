@@ -2,6 +2,7 @@ FROM spark:3.5.9-python3
 
 USER root
 RUN python3 -m pip install --no-cache-dir numpy==1.26.4
+RUN mkdir -p /app/results && chown spark:spark /app/results
 USER spark
 
 WORKDIR /app
