@@ -29,16 +29,18 @@ def describe_tables(tables):
             print()
 
 
-def business_questions(tables):
+def select_movies(tables):
     # Єдина вибірка для порівняння завершених років і достатньо відомих фільмів.
-    movies = (
+    return (
         tables["title.basics"]
         .filter((F.col("titleType") == "movie") & F.col("startYear").between(2010, 2025))
         .join(F.broadcast(tables["title.ratings"].filter(F.col("numVotes") >= 10000)), "tconst")
         .select("tconst", "primaryTitle", "startYear", "genres", "runtimeMinutes",
                 "averageRating", "numVotes")
-        .cache()
     )
+
+
+def business_questions(tables, movies):
     by_genre = movies.withColumn("genre", F.explode("genres"))
     try:
         yield "1. Які 10 фільмів тривалістю до 90 хвилин мають найвищий рейтинг?", (
