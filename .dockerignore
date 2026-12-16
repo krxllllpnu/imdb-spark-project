@@ -1,3 +1,5 @@
 *
 !Dockerfile
 !main.py
+!extraction.py
+!transformation.py

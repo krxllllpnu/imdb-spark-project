@@ -1,36 +1,27 @@
-from pyspark.sql import SparkSession, functions as F
-from pyspark.sql.types import IntegerType, StringType, StructField, StructType
+from pathlib import Path
+import sys
+
+from pyspark.sql import SparkSession
+
+from extraction import read_imdb
+from transformation import describe_tables, business_questions
 
 
 def main() -> None:
+    directory = Path(sys.argv[1] if len(sys.argv) > 1 else "/data").resolve()
     spark = (
-        SparkSession.builder.appName("imdb-spark-project-setup")
+        SparkSession.builder.appName("imdb-spark-project")
         .config("spark.ui.enabled", "false")
-        .config("spark.sql.shuffle.partitions", "2")
+        .config("spark.sql.shuffle.partitions", "16")
         .getOrCreate()
     )
     spark.sparkContext.setLogLevel("WARN")
     try:
-        schema = StructType([
-            StructField("id", IntegerType(), False),
-            StructField("title", StringType(), False),
-            StructField("year", IntegerType(), False),
-        ])
-        frame = spark.createDataFrame(
-            [(1, "Spark setup", 2024), (2, "IMDb project", 2025),
-             (3, "Ready to analyse", 2026)],
-            schema,
-        )
-        frame.show(truncate=False)
-        frame.createOrReplaceTempView("setup_check")
-        result = spark.sql(
-            "SELECT COUNT(*) AS rows, SUM(id) AS id_sum FROM setup_check"
-        ).first()
-        if result.rows != 3 or result.id_sum != 6:
-            raise RuntimeError(f"Unexpected DataFrame result: {result}")
-        if frame.filter(F.col("year") >= 2025).count() != 2:
-            raise RuntimeError("DataFrame filter check failed")
-        print(f"SETUP_OK: Spark {spark.version}; rows=3; id_sum=6; filtered=2")
+        tables = read_imdb(spark, directory)
+        describe_tables(tables)
+        for question, answer in business_questions(tables):
+            print(question)
+            answer.show(100, truncate=False)
     finally:
         spark.stop()
 
